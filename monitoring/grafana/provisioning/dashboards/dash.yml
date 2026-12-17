@@ -1,0 +1,3 @@
+apiVersion: 1
+providers:
+- {name: SmartHospital, folder: Smart Hospital, type: file, options: {path: /var/lib/grafana/dashboards}}

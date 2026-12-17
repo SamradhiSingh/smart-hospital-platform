@@ -1,0 +1,29 @@
+// Query pack for Application Insights / Log Analytics (section 7.10). Confirm table/column names in the Logs blade.
+// 1. Failure rate per service
+AppRequests | where TimeGenerated > ago(24h)
+| summarize total = count(), failed = countif(Success == false) by bin(TimeGenerated, 15m), AppRoleName
+| extend failure_rate = todouble(failed) / total | render timechart
+// 2. p95 latency by operation
+AppRequests | where TimeGenerated > ago(6h) | summarize p95_ms = percentile(DurationMs, 95), calls = count() by AppRoleName, Name | top 15 by p95_ms desc
+// 3. Follow one business flow across services
+AppTraces | where tostring(Properties.correlation_id) == 'c-8841' | project TimeGenerated, AppRoleName, SeverityLevel, Message | order by TimeGenerated asc
+// 4. Agent runs, blocks and approvals
+AppMetrics | where Name in ('sh_agent_runs', 'sh_agent_guardrail_blocks', 'sh_agent_approvals') | summarize total = sum(Sum) by Name, agent = tostring(Properties.agent), bin(TimeGenerated, 1h)
+// 5. Forbidden access attempts by role
+AppTraces | where Message has 'access.denied' and TimeGenerated > ago(24h) | summarize attempts = count() by tostring(Properties.user_role), AppRoleName | order by attempts desc
+// 6. Service Bus dead-letter messages
+AzureMetrics | where ResourceProvider == 'MICROSOFT.SERVICEBUS' and MetricName == 'DeadletteredMessages' | summarize max_dead = max(Maximum) by bin(TimeGenerated, 5m), Resource
+// --- our own ---
+// 7. Slowest endpoints through the gateway
+AppRequests | where AppRoleName == 'gateway' | summarize p95 = percentile(DurationMs, 95) by Name | top 10 by p95 desc
+// 8. Admission saga progress: admissions without a matching discharge / invoice in the last day
+AppTraces | where Message in ('event.published') and tostring(Properties.event_type) in ('PatientAdmitted','PatientDischarged','InvoiceGenerated')
+| summarize count() by tostring(Properties.event_type), bin(TimeGenerated, 1h)
+// 9. Approvals waiting (requested minus decided)
+AppTraces | where Message in ('approval.requested', 'approval.expired') | summarize count() by Message, tostring(Properties.role)
+// 10. Critical lab alerts late
+AppTraces | where Message == 'lab.critical_late' | project TimeGenerated, alert = tostring(Properties.alert)
+// 11. Exceptions by error code
+AppTraces | where SeverityLevel >= 3 | summarize count() by tostring(Properties.error_code), AppRoleName | order by count_ desc
+// 12. Telemetry privacy check: must return 0 rows (synthetic name/phone)
+union AppTraces, AppRequests, AppDependencies | where * has 'Anita' or * has '9000000001'

@@ -1,0 +1,7 @@
+# Action group: every alert goes to the Notification Service webhook (mock Teams/email) and is stored there.
+route: {receiver: action-group, group_by: [alertname], group_wait: 10s, group_interval: 1m, repeat_interval: 1h}
+receivers:
+- name: action-group
+  webhook_configs:
+  - url: http://host.docker.internal:8080/api/notification/v1/alerts/webhook?token=dev-alert-token
+    send_resolved: true

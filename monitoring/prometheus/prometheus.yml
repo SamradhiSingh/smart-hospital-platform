@@ -1,0 +1,21 @@
+# Prometheus: scrapes /metrics on every service (running on your laptop via run_local.py).
+global: {scrape_interval: 10s, evaluation_interval: 10s}
+rule_files: [/etc/prometheus/alerts.yml, /etc/prometheus/slo_rules.yml]
+alerting:
+  alertmanagers: [{static_configs: [{targets: ['alertmanager:9093']}]}]
+scrape_configs:
+  - job_name: smart-hospital
+    static_configs:
+      - {targets: ['host.docker.internal:8080'], labels: {service: gateway}}
+      - {targets: ['host.docker.internal:8081'], labels: {service: identity}}
+      - {targets: ['host.docker.internal:8082'], labels: {service: patient}}
+      - {targets: ['host.docker.internal:8083'], labels: {service: doctor_staff}}
+      - {targets: ['host.docker.internal:8084'], labels: {service: appointment}}
+      - {targets: ['host.docker.internal:8085'], labels: {service: emr}}
+      - {targets: ['host.docker.internal:8086'], labels: {service: lab}}
+      - {targets: ['host.docker.internal:8087'], labels: {service: pharmacy}}
+      - {targets: ['host.docker.internal:8088'], labels: {service: billing}}
+      - {targets: ['host.docker.internal:8089'], labels: {service: bed_ward}}
+      - {targets: ['host.docker.internal:8090'], labels: {service: notification}}
+      - {targets: ['host.docker.internal:8091'], labels: {service: orchestrator}}
+      - {targets: ['host.docker.internal:8092'], labels: {service: agents}}

@@ -1,0 +1,62 @@
+# Alert rules of section 7.7 (Prometheus version; Azure Monitor versions are in infra/alerts.sh). Every alert links to the runbook.
+groups:
+- name: smart-hospital
+  rules:
+  - alert: ServiceDown
+    expr: up{job="smart-hospital"} == 0
+    for: 1m
+    labels: {severity: sev1}
+    annotations: {summary: "{{ $labels.service }} is down", runbook: "monitoring/runbook.md#service-down-or-high-failure-rate"}
+  - alert: HighFailureRate
+    expr: sum by (service) (rate(sh_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum by (service) (rate(sh_http_requests_total[5m])), 0.001) > 0.05
+    for: 5m
+    labels: {severity: sev2}
+    annotations: {summary: "{{ $labels.service }} failure rate above 5%", runbook: "monitoring/runbook.md#service-down-or-high-failure-rate"}
+  - alert: BookingLatency
+    expr: histogram_quantile(0.95, sum by (le) (rate(sh_http_duration_ms_bucket{service="appointment",route="/v1/appointments",method="POST"}[10m]))) > 800
+    for: 10m
+    labels: {severity: sev3}
+    annotations: {summary: "Booking p95 above 800 ms", runbook: "monitoring/runbook.md#booking-latency-and-database-pressure"}
+  - alert: DeadLetterMessages
+    expr: sum(increase(sh_events_dead_lettered_total[10m])) > 5 or max(sh_broker_deadletter_messages) > 0
+    labels: {severity: sev2}
+    annotations: {summary: "Dead-lettered events", runbook: "monitoring/runbook.md#dead-letter-messages"}
+  - alert: EventBacklog
+    expr: max(sh_broker_oldest_message_age_seconds{subscription=~"lab|pharmacy|orchestrator"}) > 120
+    for: 1m
+    labels: {severity: sev2}
+    annotations: {summary: "Events waiting more than 2 minutes on a critical subscription", runbook: "monitoring/runbook.md#event-backlog"}
+  - alert: CriticalLabAlertLate
+    expr: sum(increase(sh_lab_critical_alerts_total{status="late"}[15m])) > 0
+    labels: {severity: sev1}
+    annotations: {summary: "Critical lab value not acknowledged in time", runbook: "monitoring/runbook.md#critical-lab-alert-late"}
+  - alert: ContainerInstability
+    expr: changes(process_start_time_seconds{job="smart-hospital"}[15m]) > 3
+    labels: {severity: sev2}
+    annotations: {summary: "{{ $labels.service }} restarted more than 3 times in 15 minutes", runbook: "monitoring/runbook.md#service-down-or-high-failure-rate"}
+  - alert: DatabasePressure
+    expr: histogram_quantile(0.95, sum by (le, service) (rate(sh_db_query_ms_bucket[10m]))) > 250
+    for: 10m
+    labels: {severity: sev3}
+    annotations: {summary: "{{ $labels.service }} database queries slow (p95 > 250 ms)", runbook: "monitoring/runbook.md#booking-latency-and-database-pressure"}
+  - alert: LLMThrottling
+    expr: sum(rate(sh_llm_errors_total{code="429"}[10m])) / clamp_min(sum(rate(sh_agent_runs_total[10m])), 0.001) > 0.10
+    for: 10m
+    labels: {severity: sev3}
+    annotations: {summary: "Azure OpenAI 429 rate above 10%", runbook: "monitoring/runbook.md#llm-throttling"}
+  - alert: GuardrailSpike
+    expr: sum(increase(sh_agent_guardrail_blocks_total[1h])) > 3 * clamp_min(sum(increase(sh_agent_guardrail_blocks_total[1d])) / 24, 5)
+    labels: {severity: sev3}
+    annotations: {summary: "Guardrail blocks above 3x the baseline", runbook: "monitoring/runbook.md#guardrail-spike"}
+  - alert: SuspiciousAccess
+    expr: (sum(increase(sh_access_denied_total[5m])) or vector(0)) + (sum(increase(sh_auth_failures_total[5m])) or vector(0)) > 10
+    labels: {severity: sev2}
+    annotations: {summary: "More than 10 forbidden / failed accesses in 5 minutes", runbook: "monitoring/runbook.md#suspicious-access"}
+  - alert: TokenBudget
+    expr: sum(increase(sh_llm_tokens_total[1d])) > 200000
+    labels: {severity: sev3}
+    annotations: {summary: "Daily token budget exceeded", runbook: "monitoring/runbook.md#llm-throttling"}
+  - alert: AgentFailures
+    expr: sum by (agent) (increase(sh_agent_runs_total{status="failed"}[10m])) > 3
+    labels: {severity: sev3}
+    annotations: {summary: "{{ $labels.agent }} agent failing", runbook: "monitoring/runbook.md#agent-failures"}

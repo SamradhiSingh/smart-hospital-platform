@@ -1,0 +1,963 @@
+{
+ "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+ "contentVersion": "1.0.0.0",
+ "parameters": {
+  "appInsightsName": {
+   "type": "string",
+   "defaultValue": "appi-smarthospital"
+  }
+ },
+ "variables": {
+  "appiId": "[resourceId('Microsoft.Insights/components', parameters('appInsightsName'))]",
+  "wb1": {
+   "version": "Notebook/1.0",
+   "items": [
+    {
+     "type": 1,
+     "name": "intro",
+     "content": {
+      "json": "## 1. Platform and Service Health\nSmart Hospital on Azure Container Apps. Data: Application Insights (requests, dependencies, structured log events). Synthetic patients only."
+     }
+    },
+    {
+     "type": 9,
+     "name": "params",
+     "content": {
+      "version": "KqlParameterItem/1.0",
+      "parameters": [
+       {
+        "id": "tr",
+        "version": "KqlParameterItem/1.0",
+        "name": "TimeRange",
+        "label": "Time range",
+        "type": 4,
+        "isRequired": true,
+        "value": {
+         "durationMs": 3600000
+        },
+        "typeSettings": {
+         "selectableValues": [
+          {
+           "durationMs": 900000
+          },
+          {
+           "durationMs": 3600000
+          },
+          {
+           "durationMs": 14400000
+          },
+          {
+           "durationMs": 43200000
+          },
+          {
+           "durationMs": 86400000
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": 3,
+     "name": "q0",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | summarize requests = count() by bin(timestamp, 5m), service = cloud_RoleName",
+      "size": 0,
+      "title": "Requests per service",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q1",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | where toint(resultCode) >= 500 | summarize errors = count() by bin(timestamp, 5m), service = cloud_RoleName",
+      "size": 0,
+      "title": "Server errors (5xx) per service",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q2",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | summarize p95_ms = percentile(duration, 95) by bin(timestamp, 5m), service = cloud_RoleName",
+      "size": 0,
+      "title": "p95 response time per service (ms)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q3",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | where cloud_RoleName == \"gateway\" | summarize availability_pct = round(100.0 * countif(toint(resultCode) < 500) / count(), 2), requests = count()",
+      "size": 0,
+      "title": "Gateway availability (non-5xx share, SLO 99.5%)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q4",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"service.started\" | summarize starts = count() by service = cloud_RoleName",
+      "size": 0,
+      "title": "Service starts (restarts)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q5",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | where cloud_RoleName == \"appointment\" and name startswith \"POST /v1/appointments\" | summarize success_pct = round(100.0 * countif(toint(resultCode) < 500) / count(), 2), bookings = count()",
+      "size": 0,
+      "title": "Booking success (SLO 99%)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    }
+   ],
+   "isLocked": false,
+   "fallbackResourceIds": [
+    "[variables('appiId')]"
+   ]
+  },
+  "wb2": {
+   "version": "Notebook/1.0",
+   "items": [
+    {
+     "type": 1,
+     "name": "intro",
+     "content": {
+      "json": "## 2. API and Dependency Performance\nSmart Hospital on Azure Container Apps. Data: Application Insights (requests, dependencies, structured log events). Synthetic patients only."
+     }
+    },
+    {
+     "type": 9,
+     "name": "params",
+     "content": {
+      "version": "KqlParameterItem/1.0",
+      "parameters": [
+       {
+        "id": "tr",
+        "version": "KqlParameterItem/1.0",
+        "name": "TimeRange",
+        "label": "Time range",
+        "type": 4,
+        "isRequired": true,
+        "value": {
+         "durationMs": 3600000
+        },
+        "typeSettings": {
+         "selectableValues": [
+          {
+           "durationMs": 900000
+          },
+          {
+           "durationMs": 3600000
+          },
+          {
+           "durationMs": 14400000
+          },
+          {
+           "durationMs": 43200000
+          },
+          {
+           "durationMs": 86400000
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": 3,
+     "name": "q0",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | summarize p95_ms = round(percentile(duration, 95), 1), calls = count() by service = cloud_RoleName, operation = name | top 15 by p95_ms desc",
+      "size": 0,
+      "title": "Slowest operations (p95 ms)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q1",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | where toint(resultCode) >= 400 | summarize count() by operation = name, code = resultCode | order by count_ desc",
+      "size": 0,
+      "title": "Error codes by operation",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q2",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "dependencies | where name == \"db.query\" | summarize p95_ms = percentile(duration, 95) by bin(timestamp, 5m), service = cloud_RoleName",
+      "size": 0,
+      "title": "Database query p95 (ms)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q3",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "dependencies | where success == false and name != \"db.query\" | summarize failures = count() by target, service = cloud_RoleName",
+      "size": 0,
+      "title": "Outbound dependency failures",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q4",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"circuit.open\" | summarize openings = count() by target = tostring(customDimensions.target)",
+      "size": 0,
+      "title": "Circuit-breaker openings",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q5",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | where cloud_RoleName == \"appointment\" and name startswith \"POST /v1/appointments\" | summarize p95_ms = percentile(duration, 95) by bin(timestamp, 5m)",
+      "size": 0,
+      "title": "Booking API p95 (target 800 ms)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    }
+   ],
+   "isLocked": false,
+   "fallbackResourceIds": [
+    "[variables('appiId')]"
+   ]
+  },
+  "wb3": {
+   "version": "Notebook/1.0",
+   "items": [
+    {
+     "type": 1,
+     "name": "intro",
+     "content": {
+      "json": "## 3. Clinical Operations\nSmart Hospital on Azure Container Apps. Data: Application Insights (requests, dependencies, structured log events). Synthetic patients only."
+     }
+    },
+    {
+     "type": 9,
+     "name": "params",
+     "content": {
+      "version": "KqlParameterItem/1.0",
+      "parameters": [
+       {
+        "id": "tr",
+        "version": "KqlParameterItem/1.0",
+        "name": "TimeRange",
+        "label": "Time range",
+        "type": 4,
+        "isRequired": true,
+        "value": {
+         "durationMs": 3600000
+        },
+        "typeSettings": {
+         "selectableValues": [
+          {
+           "durationMs": 900000
+          },
+          {
+           "durationMs": 3600000
+          },
+          {
+           "durationMs": 14400000
+          },
+          {
+           "durationMs": 43200000
+          },
+          {
+           "durationMs": 86400000
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": 3,
+     "name": "q0",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"appointment.booked\" | summarize booked = count() by channel = tostring(customDimensions.channel)",
+      "size": 0,
+      "title": "Appointments booked by channel",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "piechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q1",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"appointment.booked\" | summarize booked = count() by department = tostring(customDimensions.department)",
+      "size": 0,
+      "title": "Bookings by department",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q2",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"event.published\" | where customDimensions.event_type == \"CriticalLabValueDetected\" | summarize critical = count() by bin(timestamp, 15m)",
+      "size": 0,
+      "title": "Critical lab values detected",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q3",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"lab.critical_late\" | project timestamp, alert = tostring(customDimensions.alert)",
+      "size": 0,
+      "title": "Critical alerts acknowledged late",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q4",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"event.published\" | where customDimensions.event_type in (\"PatientAdmitted\", \"PatientDischarged\") | summarize count() by event = tostring(customDimensions.event_type), bin(timestamp, 15m)",
+      "size": 0,
+      "title": "Admissions and discharges",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q5",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"event.published\" | where customDimensions.event_type in (\"LabResultReady\", \"PrescriptionIssued\", \"InvoiceGenerated\") | summarize count() by event = tostring(customDimensions.event_type)",
+      "size": 0,
+      "title": "Lab results, prescriptions and invoices",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    }
+   ],
+   "isLocked": false,
+   "fallbackResourceIds": [
+    "[variables('appiId')]"
+   ]
+  },
+  "wb4": {
+   "version": "Notebook/1.0",
+   "items": [
+    {
+     "type": 1,
+     "name": "intro",
+     "content": {
+      "json": "## 4. Messaging and Workflow\nSmart Hospital on Azure Container Apps. Data: Application Insights (requests, dependencies, structured log events). Synthetic patients only."
+     }
+    },
+    {
+     "type": 9,
+     "name": "params",
+     "content": {
+      "version": "KqlParameterItem/1.0",
+      "parameters": [
+       {
+        "id": "tr",
+        "version": "KqlParameterItem/1.0",
+        "name": "TimeRange",
+        "label": "Time range",
+        "type": 4,
+        "isRequired": true,
+        "value": {
+         "durationMs": 3600000
+        },
+        "typeSettings": {
+         "selectableValues": [
+          {
+           "durationMs": 900000
+          },
+          {
+           "durationMs": 3600000
+          },
+          {
+           "durationMs": 14400000
+          },
+          {
+           "durationMs": 43200000
+          },
+          {
+           "durationMs": 86400000
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": 3,
+     "name": "q0",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"event.published\" | summarize published = count() by bin(timestamp, 5m), event_type = tostring(customDimensions.event_type)",
+      "size": 0,
+      "title": "Events published per type",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q1",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message in (\"event.published\", \"event.consumed\") | summarize count() by bin(timestamp, 5m), message",
+      "size": 0,
+      "title": "Published vs consumed",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q2",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"event.dead_lettered\" | summarize dead_lettered = count() by service = cloud_RoleName, reason = tostring(customDimensions.reason)",
+      "size": 0,
+      "title": "Dead-lettered messages",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q3",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"event.consumed\" | where toint(customDimensions.delivery_count) > 1 | summarize redelivered = count() by event_type = tostring(customDimensions.event_type)",
+      "size": 0,
+      "title": "Redeliveries (delivery count > 1)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q4",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"event.duplicate_ignored\" | summarize ignored = count() by event_type = tostring(customDimensions.event_type)",
+      "size": 0,
+      "title": "Duplicates ignored (idempotent consumers)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q5",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message in (\"event.consume_failed\", \"event.publish_failed\") | summarize count() by service = cloud_RoleName, error_code = tostring(customDimensions.error_code)",
+      "size": 0,
+      "title": "Failed work waiting for follow-up",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    }
+   ],
+   "isLocked": false,
+   "fallbackResourceIds": [
+    "[variables('appiId')]"
+   ]
+  },
+  "wb5": {
+   "version": "Notebook/1.0",
+   "items": [
+    {
+     "type": 1,
+     "name": "intro",
+     "content": {
+      "json": "## 5. Agents and LLM\nSmart Hospital on Azure Container Apps. Data: Application Insights (requests, dependencies, structured log events). Synthetic patients only."
+     }
+    },
+    {
+     "type": 9,
+     "name": "params",
+     "content": {
+      "version": "KqlParameterItem/1.0",
+      "parameters": [
+       {
+        "id": "tr",
+        "version": "KqlParameterItem/1.0",
+        "name": "TimeRange",
+        "label": "Time range",
+        "type": 4,
+        "isRequired": true,
+        "value": {
+         "durationMs": 3600000
+        },
+        "typeSettings": {
+         "selectableValues": [
+          {
+           "durationMs": 900000
+          },
+          {
+           "durationMs": 3600000
+          },
+          {
+           "durationMs": 14400000
+          },
+          {
+           "durationMs": 43200000
+          },
+          {
+           "durationMs": 86400000
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": 3,
+     "name": "q0",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"agent.run\" | summarize runs = count() by agent = tostring(customDimensions.agent), status = tostring(customDimensions.status)",
+      "size": 0,
+      "title": "Agent runs by agent and status",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q1",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message in (\"agent.run\", \"agent.failed\") | summarize success_pct = round(100.0 * countif(message == \"agent.run\") / count(), 2), runs = count()",
+      "size": 0,
+      "title": "Agent success (SLO 97%)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q2",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"guardrail.blocked\" | summarize blocks = count() by rule = tostring(customDimensions.rule)",
+      "size": 0,
+      "title": "Guardrail blocks by rule",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "piechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q3",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"approval.requested\" | summarize requested = count() by agent = tostring(customDimensions.agent), role = tostring(customDimensions.role)",
+      "size": 0,
+      "title": "Approvals requested by agent",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q4",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "dependencies | where name in (\"agent.run\", \"agent.workflow\", \"tool.call\", \"guardrail.check\") | summarize p95_ms = percentile(duration, 95) by step = name",
+      "size": 0,
+      "title": "Agent step duration p95 (ms)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q5",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message in (\"llm.error\", \"approval.expired\") | summarize count() by message, code = tostring(customDimensions.error_code)",
+      "size": 0,
+      "title": "LLM errors (429 / timeout) and expired approvals",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    }
+   ],
+   "isLocked": false,
+   "fallbackResourceIds": [
+    "[variables('appiId')]"
+   ]
+  },
+  "wb6": {
+   "version": "Notebook/1.0",
+   "items": [
+    {
+     "type": 1,
+     "name": "intro",
+     "content": {
+      "json": "## 6. Security and Audit\nSmart Hospital on Azure Container Apps. Data: Application Insights (requests, dependencies, structured log events). Synthetic patients only."
+     }
+    },
+    {
+     "type": 9,
+     "name": "params",
+     "content": {
+      "version": "KqlParameterItem/1.0",
+      "parameters": [
+       {
+        "id": "tr",
+        "version": "KqlParameterItem/1.0",
+        "name": "TimeRange",
+        "label": "Time range",
+        "type": 4,
+        "isRequired": true,
+        "value": {
+         "durationMs": 3600000
+        },
+        "typeSettings": {
+         "selectableValues": [
+          {
+           "durationMs": 900000
+          },
+          {
+           "durationMs": 3600000
+          },
+          {
+           "durationMs": 14400000
+          },
+          {
+           "durationMs": 43200000
+          },
+          {
+           "durationMs": 86400000
+          }
+         ]
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": 3,
+     "name": "q0",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message in (\"access.denied\", \"auth.login_failed\") | summarize count() by bin(timestamp, 5m), reason = tostring(customDimensions.reason)",
+      "size": 0,
+      "title": "Failed logins and token errors",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q1",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "requests | where resultCode in (\"401\", \"403\") | summarize count() by service = cloud_RoleName, code = resultCode",
+      "size": 0,
+      "title": "401 / 403 by service",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "barchart"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q2",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"access.denied\" | where isempty(customDimensions.reason) | summarize attempts = count() by role = tostring(customDimensions.user_role), operation = tostring(customDimensions.operation)",
+      "size": 0,
+      "title": "Forbidden (403) by role",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q3",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"audit\" | summarize events = count() by action = tostring(customDimensions.action), resource = tostring(customDimensions.resource)",
+      "size": 0,
+      "title": "Audit events by action",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q4",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"audit\" | where hourofday(timestamp) >= 20 or hourofday(timestamp) < 8 | summarize events = count() by role = tostring(customDimensions.user_role)",
+      "size": 0,
+      "title": "After-hours restricted access (20:00-08:00 UTC)",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "table"
+     }
+    },
+    {
+     "type": 3,
+     "name": "q5",
+     "customWidth": "50",
+     "content": {
+      "version": "KqlItem/1.0",
+      "query": "traces | where message == \"audit\" | summarize events = count() by bin(timestamp, 15m), service = cloud_RoleName",
+      "size": 0,
+      "title": "Audit volume per service",
+      "timeContextFromParameter": "TimeRange",
+      "queryType": 0,
+      "resourceType": "microsoft.insights/components",
+      "visualization": "timechart"
+     }
+    }
+   ],
+   "isLocked": false,
+   "fallbackResourceIds": [
+    "[variables('appiId')]"
+   ]
+  }
+ },
+ "resources": [
+  {
+   "type": "Microsoft.Insights/workbooks",
+   "apiVersion": "2022-04-01",
+   "name": "[guid(resourceGroup().id, 'smart-hospital-workbook-1')]",
+   "location": "[resourceGroup().location]",
+   "kind": "shared",
+   "properties": {
+    "displayName": "Smart Hospital - 1. Platform and Service Health",
+    "category": "workbook",
+    "sourceId": "[variables('appiId')]",
+    "serializedData": "[string(variables('wb1'))]"
+   }
+  },
+  {
+   "type": "Microsoft.Insights/workbooks",
+   "apiVersion": "2022-04-01",
+   "name": "[guid(resourceGroup().id, 'smart-hospital-workbook-2')]",
+   "location": "[resourceGroup().location]",
+   "kind": "shared",
+   "properties": {
+    "displayName": "Smart Hospital - 2. API and Dependency Performance",
+    "category": "workbook",
+    "sourceId": "[variables('appiId')]",
+    "serializedData": "[string(variables('wb2'))]"
+   }
+  },
+  {
+   "type": "Microsoft.Insights/workbooks",
+   "apiVersion": "2022-04-01",
+   "name": "[guid(resourceGroup().id, 'smart-hospital-workbook-3')]",
+   "location": "[resourceGroup().location]",
+   "kind": "shared",
+   "properties": {
+    "displayName": "Smart Hospital - 3. Clinical Operations",
+    "category": "workbook",
+    "sourceId": "[variables('appiId')]",
+    "serializedData": "[string(variables('wb3'))]"
+   }
+  },
+  {
+   "type": "Microsoft.Insights/workbooks",
+   "apiVersion": "2022-04-01",
+   "name": "[guid(resourceGroup().id, 'smart-hospital-workbook-4')]",
+   "location": "[resourceGroup().location]",
+   "kind": "shared",
+   "properties": {
+    "displayName": "Smart Hospital - 4. Messaging and Workflow",
+    "category": "workbook",
+    "sourceId": "[variables('appiId')]",
+    "serializedData": "[string(variables('wb4'))]"
+   }
+  },
+  {
+   "type": "Microsoft.Insights/workbooks",
+   "apiVersion": "2022-04-01",
+   "name": "[guid(resourceGroup().id, 'smart-hospital-workbook-5')]",
+   "location": "[resourceGroup().location]",
+   "kind": "shared",
+   "properties": {
+    "displayName": "Smart Hospital - 5. Agents and LLM",
+    "category": "workbook",
+    "sourceId": "[variables('appiId')]",
+    "serializedData": "[string(variables('wb5'))]"
+   }
+  },
+  {
+   "type": "Microsoft.Insights/workbooks",
+   "apiVersion": "2022-04-01",
+   "name": "[guid(resourceGroup().id, 'smart-hospital-workbook-6')]",
+   "location": "[resourceGroup().location]",
+   "kind": "shared",
+   "properties": {
+    "displayName": "Smart Hospital - 6. Security and Audit",
+    "category": "workbook",
+    "sourceId": "[variables('appiId')]",
+    "serializedData": "[string(variables('wb6'))]"
+   }
+  }
+ ]
+}

@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CityCare Smart Hospital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0e2a3b; --ink-2:#3d5566; --ink-3:#6b8090; --linen:#eef3f1; --sheet:#fff; --rule:#d5e0dc; --rule-2:#e6eeeb;
+  --scrub:#1f6f5f; --scrub-ink:#165244; --scrub-soft:#dcefe9;
+  --red:#c2362b; --red-soft:#fbe7e4; --amber:#c47a0a; --amber-soft:#fbf0dc; --green:#2e8b57; --green-soft:#e2f3e8; --blue:#2f6fa8; --blue-soft:#e3eef8;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif; --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 var(--body);color:var(--ink);background:var(--linen)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;letter-spacing:-.01em}
+
+/* top bar: hospital sign */
+.top{display:flex;align-items:center;gap:14px;padding:14px 28px;background:var(--ink);color:#fff}
+.cross{width:30px;height:30px;position:relative;flex:none}
+.cross::before,.cross::after{content:"";position:absolute;background:#5fd1b3;border-radius:3px}
+.cross::before{left:11px;top:2px;width:8px;height:26px}.cross::after{top:11px;left:2px;width:26px;height:8px}
+.top h1{font-size:20px}.top h1 span{font-weight:500;color:#9fc4bb}
+.pulse{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px;color:#c6d6de}
+.ecg{width:120px;height:26px}
+.ecg path{fill:none;stroke:#5fd1b3;stroke-width:2;stroke-dasharray:240;stroke-dashoffset:240;animation:beat 2.4s linear infinite}
+@keyframes beat{to{stroke-dashoffset:0}}
+.notice{font-size:13px;color:#9fb4bf;padding:6px 28px;background:#0a2130}
+
+/* layout */
+.wrap{max-width:1360px;margin:0 auto;padding:22px 28px 60px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;align-items:start}
+
+/* shift rail: staff badges */
+.rail h2{font-size:17px;margin-bottom:4px}.rail p{margin:0 0 12px;color:var(--ink-3);font-size:14px}
+.badges{display:grid;gap:8px}
+.badge{display:grid;grid-template-columns:42px 1fr;gap:12px;align-items:center;text-align:left;width:100%;padding:9px 12px 9px 9px;border:1px solid var(--rule);
+  border-radius:10px;background:var(--sheet);cursor:pointer;position:relative;overflow:hidden;transition:border-color .15s, transform .15s}
+.badge::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--stripe)}
+.badge:hover{border-color:var(--ink-3)}
+.badge[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink) inset}
+.badge .ini{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;background:var(--stripe-soft);color:var(--stripe);margin-left:4px}
+.badge b{display:block;font-size:15px;line-height:1.2}.badge small{color:var(--ink-3);font-size:13px}
+.g-patient{--stripe:var(--blue);--stripe-soft:var(--blue-soft)} .g-clinical{--stripe:var(--scrub);--stripe-soft:var(--scrub-soft)}
+.g-desk{--stripe:var(--amber);--stripe-soft:var(--amber-soft)} .g-ops{--stripe:var(--ink-2);--stripe-soft:#e5ebee}
+
+/* workspace */
+.hello{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.hello h2{font-size:34px;line-height:1.1}.hello p{margin:4px 0 0;color:var(--ink-2)}
+.who{margin-left:auto;font-size:14px;color:var(--ink-3)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;grid-column:span 6;min-width:0}
+.panel.wide{grid-column:span 12}.panel.tall{grid-column:span 7}.panel.side{grid-column:span 5}
+.panel h3{font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.panel h3 .count{font-family:var(--body);font-size:13px;font-weight:700;background:var(--linen);border-radius:999px;padding:1px 9px;color:var(--ink-2)}
+.panel h3 .act{margin-left:auto}
+.empty{color:var(--ink-3);font-size:15px;padding:10px 0}
+.btn{border:0;border-radius:9px;padding:9px 16px;font-weight:700;background:var(--scrub);color:#fff;cursor:pointer}
+.btn:hover{background:var(--scrub-ink)} .btn.quiet{background:var(--sheet);color:var(--ink);border:1px solid var(--rule)} .btn.quiet:hover{border-color:var(--ink-3)}
+.btn.red{background:var(--red)} .btn.sm{padding:5px 11px;font-size:14px} .btn[disabled]{opacity:.55;cursor:wait}
+
+/* assistant */
+.chat{height:400px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 10px}
+.bubble{max-width:82%;padding:10px 14px;border-radius:14px;font-size:15.5px}
+.me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
+.ai{align-self:flex-start;background:var(--linen);border-bottom-left-radius:4px}
+.ai .meta{display:block;margin-top:6px;font-size:12.5px;color:var(--ink-3)}
+.ai .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ai.emergency{max-width:100%;align-self:stretch;background:var(--red);color:#fff;border-radius:12px;padding:14px 16px;font-size:16.5px}
+.ai.emergency .meta{color:#ffd9d4}.ai.emergency strong{display:block;font-family:var(--display);font-size:20px;margin-bottom:2px}
+.ai.booked{background:var(--green-soft);border:1px solid #bfe2cb}
+.typing{align-self:flex-start;color:var(--ink-3);font-size:14px}
+.ask{display:flex;gap:8px;border-top:1px solid var(--rule-2);padding-top:12px}
+.ask input{flex:1;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;background:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--rule);background:#fff;border-radius:999px;padding:4px 12px;font-size:14px;cursor:pointer;color:var(--ink-2)}
+.chip:hover{border-color:var(--scrub);color:var(--scrub)}
+
+/* lists */
+.item{padding:11px 0;border-top:1px solid var(--rule-2);display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+.item:first-of-type{border-top:0}.item b{font-size:15.5px}.item small{color:var(--ink-3);font-size:13.5px;grid-column:1}
+.tag{font-size:12.5px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.t-red{background:var(--red-soft);color:var(--red)} .t-amber{background:var(--amber-soft);color:#8a5506} .t-green{background:var(--green-soft);color:#1f6a40} .t-blue{background:var(--blue-soft);color:var(--blue)} .t-grey{background:var(--linen);color:var(--ink-2)}
+
+/* approval cards */
+.appr{border:1px solid var(--rule);border-left:5px solid var(--amber);border-radius:10px;padding:12px 14px;margin-top:10px}
+.appr.agent-lab_results,.appr.agent-clinical_docs{border-left-color:var(--scrub)} .appr.agent-pharmacy_safety{border-left-color:var(--red)} .appr.agent-billing_insurance{border-left-color:var(--blue)}
+.appr h4{margin:0;font-size:15.5px}.appr p{margin:4px 0 8px;color:var(--ink-2);font-size:14.5px}
+.appr pre{white-space:pre-wrap;font:13.5px/1.5 var(--body);background:var(--linen);border-radius:8px;padding:10px;max-height:200px;overflow:auto;margin:6px 0}
+.appr .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.appr .reason{width:100%;border:1px solid var(--rule);border-radius:8px;padding:7px 10px;margin:4px 0 8px}
+.ai-label{font-size:12px;font-weight:700;color:var(--scrub)}
+
+/* ward board: the memorable element */
+.ward{margin-top:6px}.ward + .ward{margin-top:16px}
+.ward-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.ward-head b{font-family:var(--display);font-size:16px}
+.ward-head span{color:var(--ink-3);font-size:14px}
+.meter{flex:1;height:6px;border-radius:3px;background:var(--rule-2);overflow:hidden;margin-left:6px}.meter i{display:block;height:100%;background:var(--scrub)}
+.meter.hot i{background:var(--red)} .meter.warm i{background:var(--amber)}
+.beds{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.bed{aspect-ratio:1/1.25;border-radius:7px;border:1.5px solid var(--rule);background:#fff;position:relative;display:grid;place-items:end center;font-size:11px;color:var(--ink-3);padding-bottom:3px}
+.bed::before{content:"";position:absolute;top:5px;left:22%;right:22%;height:18%;border-radius:4px;border:1.5px solid var(--rule)}
+.bed.occupied{background:var(--scrub);border-color:var(--scrub);color:#d9efe9}.bed.occupied::before{border-color:#8fd0bf;background:#2d8574}
+.bed.maintenance,.bed.cleaning{background:var(--amber-soft);border-color:#ecc98c}
+.legend{display:flex;gap:16px;font-size:13.5px;color:var(--ink-3);margin-top:12px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1.5px solid var(--rule)}
+
+/* triage desk */
+.triage textarea{width:100%;min-height:90px;border:1px solid var(--rule);border-radius:10px;padding:10px 12px;resize:vertical}
+.scale{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 8px}
+.scale div{border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px;opacity:.35;transition:opacity .2s, transform .2s}
+.scale .on{opacity:1;transform:translateY(-2px)}
+.s-emergency{background:var(--red);color:#fff}.s-urgent{background:var(--amber);color:#fff}.s-soon{background:#e7c85a;color:#4a3a00}.s-routine{background:var(--green);color:#fff}
+.reasons{margin:6px 0 0;padding-left:20px;color:var(--ink-2)}
+.disclaimer{font-size:13px;color:var(--ink-3);margin-top:8px}
+
+/* operations brief */
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.fig{border:1px solid var(--rule-2);border-radius:10px;padding:10px 12px}.fig b{display:block;font-family:var(--display);font-size:22px}
+.fig span{font-size:13.5px;color:var(--ink-2)}.fig small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:4px;overflow-wrap:anywhere}
+.warn{background:var(--amber-soft);border-radius:10px;padding:10px 14px;margin-bottom:12px;color:#6b4305}
+
+/* landing */
+.land{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;padding:34px 36px;display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center}
+.land h2{font-size:40px;line-height:1.05}.land p{color:var(--ink-2);font-size:17px;max-width:46ch}
+.tour{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.tour li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;font-size:15px;color:var(--ink-2)}
+.tour li b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--scrub-soft);color:var(--scrub);font-family:var(--display)}
+
+.toast{position:fixed;right:22px;bottom:22px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;max-width:380px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}.toast.bad{background:var(--red)}
+
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}.badges{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}.panel,.panel.tall,.panel.side{grid-column:span 12}.land{grid-template-columns:1fr}.pulse span{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ecg path{stroke-dashoffset:0}}
+
+/* ---------- colour and gradients ---------- */
+:root{--g-brand:linear-gradient(120deg,#0f766e 0%,#0e7490 45%,#4f46e5 100%);--g-warm:linear-gradient(120deg,#f97316,#e11d48);
+  --g-green:linear-gradient(135deg,#10b981,#0f766e);--g-violet:linear-gradient(135deg,#8b5cf6,#4f46e5);--g-sky:linear-gradient(135deg,#38bdf8,#2563eb);--g-amber:linear-gradient(135deg,#fbbf24,#f97316)}
+body{background:radial-gradient(1200px 600px at 100% -10%,#e0e7ff 0%,transparent 60%),radial-gradient(900px 500px at -10% 30%,#ccfbf1 0%,transparent 55%),
+  radial-gradient(800px 500px at 60% 110%,#ffe4e6 0%,transparent 55%),#f4f7fb;background-attachment:fixed}
+.top{background:linear-gradient(100deg,#0b1f33 0%,#0f4c5c 40%,#0f766e 70%,#4338ca 100%)}
+.cross::before,.cross::after{background:linear-gradient(135deg,#5eead4,#a5b4fc)}
+.notice{background:rgba(11,31,51,.88)}
+.hello h2,.land h2{display:inline-block;background:linear-gradient(100deg,#0f766e 0%,#0e7490 40%,#6d28d9 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.panel{position:relative;overflow:hidden;border-color:#e3e8f2;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px -12px rgba(79,70,229,.18)}
+.panel::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--accent,var(--g-brand))}
+#h-assist,#h-appts,#h-notes{--x:0}
+.panel:has(#assist){--accent:var(--g-brand)} .panel:has(#appts){--accent:var(--g-green)} .panel:has(#notes){--accent:var(--g-sky)}
+.panel:has(#crit){--accent:var(--g-warm)} .panel:has(#appr){--accent:var(--g-violet)} .panel:has(#board){--accent:var(--g-green)}
+.panel:has(#triage){--accent:linear-gradient(90deg,#dc2626,#f59e0b,#eab308,#16a34a)} .panel:has(#stock){--accent:var(--g-amber)}
+.panel:has(#brief){--accent:var(--g-violet)} .panel:has(#alerts){--accent:var(--g-warm)}
+.btn{background:linear-gradient(120deg,#0f766e,#0e7490 60%,#4f46e5);box-shadow:0 4px 14px -6px rgba(79,70,229,.6)}
+.btn:hover{background:linear-gradient(120deg,#115e59,#155e75 60%,#4338ca)}
+.btn.quiet{background:#fff;box-shadow:none}.btn.quiet:hover{background:#f5f3ff}
+.btn.red{background:var(--g-warm);box-shadow:0 4px 14px -6px rgba(225,29,72,.6)}
+.me{background:linear-gradient(120deg,#0e7490,#4f46e5)}
+.ai{background:#f1f5f9}
+.ai.booked{background:linear-gradient(135deg,#d1fae5,#e0f2fe);border-color:#a7f3d0}
+.ai.emergency{background:linear-gradient(120deg,#dc2626,#e11d48 60%,#f97316)}
+.chip{background:rgba(255,255,255,.8)} .chip:hover{border-color:#6366f1;color:#4f46e5;background:#eef2ff}
+.badge{background:rgba(255,255,255,.85);backdrop-filter:blur(4px)}
+.badge .ini{color:#fff;background:var(--g-badge)}
+.g-patient{--g-badge:var(--g-sky)} .g-clinical{--g-badge:var(--g-green)} .g-desk{--g-badge:var(--g-amber)} .g-ops{--g-badge:var(--g-violet)}
+.badge[aria-pressed="true"]{border-color:transparent;box-shadow:0 0 0 2px #6366f1 inset,0 8px 20px -10px rgba(79,70,229,.6)}
+.bed.occupied{background:linear-gradient(160deg,#14b8a6,#0f766e);border-color:#0f766e}
+.meter i{background:var(--g-green)} .meter.warm i{background:var(--g-amber)} .meter.hot i{background:var(--g-warm)}
+.s-emergency{background:linear-gradient(135deg,#ef4444,#b91c1c)} .s-urgent{background:linear-gradient(135deg,#f59e0b,#ea580c)}
+.s-soon{background:linear-gradient(135deg,#fde047,#facc15)} .s-routine{background:linear-gradient(135deg,#34d399,#059669)}
+.fig{background:linear-gradient(160deg,#fff,#f5f3ff)} .fig b{background:var(--g-violet);-webkit-background-clip:text;background-clip:text;color:transparent}
+.warn{background:linear-gradient(120deg,#fef3c7,#ffe4e6);color:#7c2d12}
+.appr{background:linear-gradient(160deg,#fff 60%,#faf5ff)}
+.land{background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(238,242,255,.92))}
+.tour li b{background:var(--g-brand);color:#fff}
+.tag.t-green{background:#d1fae5;color:#047857}.tag.t-blue{background:#e0e7ff;color:#4338ca}.tag.t-red{background:#ffe4e6;color:#be123c}.tag.t-amber{background:#fef3c7;color:#b45309}
+
+/* ---------- eye-catching layer ---------- */
+body{background:radial-gradient(1000px 520px at 105% -5%,#c7d2fe 0%,transparent 60%),radial-gradient(800px 520px at -10% 25%,#99f6e4 0%,transparent 55%),
+  radial-gradient(700px 500px at 55% 115%,#fecdd3 0%,transparent 55%),radial-gradient(600px 400px at 85% 60%,#fde68a55 0%,transparent 60%),#f3f6fc;background-attachment:fixed}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:28px 30px 24px;margin-bottom:22px;color:#fff;background:var(--hero);background-size:220% 220%;
+  animation:drift 14s ease-in-out infinite alternate;box-shadow:0 18px 40px -18px var(--hero-shadow,rgba(79,70,229,.55))}
+@keyframes drift{from{background-position:0% 30%}to{background-position:100% 70%}}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.16)}
+.hero::before{width:260px;height:260px;right:-60px;top:-90px}.hero::after{width:160px;height:160px;right:140px;bottom:-90px;background:rgba(255,255,255,.10)}
+.hero h2{font-size:38px;line-height:1.05;color:#fff;background:none;-webkit-background-clip:initial;background-clip:initial;position:relative}
+.hero p{margin:6px 0 0;color:rgba(255,255,255,.88);max-width:62ch;position:relative;font-size:16.5px}
+.hero .who{position:absolute;right:26px;top:22px;color:rgba(255,255,255,.8);font-size:13.5px;background:rgba(255,255,255,.14);padding:4px 12px;border-radius:999px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;position:relative}
+.stat{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(6px);border-radius:14px;padding:10px 16px;min-width:140px}
+.stat b{display:block;font-family:var(--display);font-size:28px;line-height:1.1}.stat span{font-size:13.5px;color:rgba(255,255,255,.85)}
+.r-patient{--hero:linear-gradient(120deg,#0ea5e9,#6366f1,#a855f7);--hero-shadow:rgba(99,102,241,.6)}
+.r-doctor{--hero:linear-gradient(120deg,#0d9488,#0891b2,#7c3aed);--hero-shadow:rgba(13,148,136,.55)}
+.r-nurse{--hero:linear-gradient(120deg,#e11d48,#f97316,#f59e0b);--hero-shadow:rgba(225,29,72,.5)}
+.r-lab{--hero:linear-gradient(120deg,#7c3aed,#c026d3,#e11d48);--hero-shadow:rgba(192,38,211,.5)}
+.r-pharmacist{--hero:linear-gradient(120deg,#059669,#10b981,#0ea5e9);--hero-shadow:rgba(5,150,105,.5)}
+.r-billing{--hero:linear-gradient(120deg,#f59e0b,#ec4899,#8b5cf6);--hero-shadow:rgba(236,72,153,.5)}
+.r-admin{--hero:linear-gradient(120deg,#4f46e5,#9333ea,#db2777);--hero-shadow:rgba(147,51,234,.55)}
+.r-desk{--hero:linear-gradient(120deg,#f97316,#fb7185,#a855f7)} .r-sre{--hero:linear-gradient(120deg,#0f172a,#334155,#4f46e5);--hero-shadow:rgba(15,23,42,.5)}
+.panel{background:rgba(255,255,255,.82);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);align-self:start}
+.panel h3 .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent,var(--g-brand));color:#fff;flex:none;box-shadow:0 6px 14px -6px rgba(79,70,229,.6)}
+.panel h3 .ico svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge[aria-pressed="true"]{background:var(--g-badge);color:#fff;box-shadow:0 10px 24px -10px rgba(79,70,229,.7)}
+.badge[aria-pressed="true"] small{color:rgba(255,255,255,.85)} .badge[aria-pressed="true"] .ini{background:rgba(255,255,255,.22)}
+.badge[aria-pressed="true"]::before{display:none} .badge:hover{transform:translateX(3px)}
+.bed.occupied{box-shadow:0 6px 14px -6px rgba(13,148,136,.8)}
+.meter{height:8px}
+.empty{background:linear-gradient(120deg,#f8fafc,#eef2ff);border-radius:10px;padding:14px 16px}
+.panel:has(#lab){--accent:linear-gradient(135deg,#a855f7,#e11d48)}
+.order{border:1px solid #ede9fe;border-radius:12px;padding:12px 14px;margin-top:10px;background:linear-gradient(160deg,#fff,#faf5ff)}
+.order h4{margin:0 0 8px;font-size:15.5px}.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tests label{font-size:13.5px;color:var(--ink-2)}.tests input{width:100%;border:1px solid var(--rule);border-radius:8px;padding:7px 10px;margin-top:3px}
+.flash{animation:flash 1.2s ease-out 2}@keyframes flash{0%{box-shadow:0 0 0 0 rgba(225,29,72,.7)}100%{box-shadow:0 0 0 18px rgba(225,29,72,0)}}
+.result{margin-top:8px;font-size:14.5px}.result .tag{margin-right:6px}
+.land{background:linear-gradient(120deg,#0ea5e9,#6366f1 50%,#c026d3);background-size:220% 220%;animation:drift 14s ease-in-out infinite alternate;color:#fff;border:0;
+  box-shadow:0 20px 44px -20px rgba(99,102,241,.7);position:relative;overflow:hidden}
+.land h2{color:#fff!important;background:none!important;-webkit-text-fill-color:#fff}.land p{color:rgba(255,255,255,.9)}
+.tour li{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 12px;align-items:center}
+.tour li b{background:#fff;color:#6366f1}
+
+/* ---------- calm layer: one bold banner, quiet workspace, colour only where it means something ---------- */
+body{background:#f3f6f9!important}
+.top{background:#0e2a3b!important}
+.cross::before,.cross::after{background:#5fd1b3!important}
+.notice{background:#0a2130!important}
+.panel{background:#fff!important;backdrop-filter:none!important;border:1px solid #dfe6ec!important;box-shadow:0 1px 2px rgba(15,23,42,.04)!important}
+.panel::before{display:none!important}
+.btn{background:#1f6f5f!important;box-shadow:none!important}.btn:hover{background:#165244!important}
+.btn.quiet{background:#fff!important;color:var(--ink)!important;border:1px solid var(--rule)!important}.btn.quiet:hover{background:#f6f8fa!important}
+.btn.red{background:var(--red)!important}
+.me{background:#0e2a3b!important}
+.ai.booked{background:var(--green-soft)!important;border-color:#bfe2cb!important}
+.chip:hover{border-color:var(--scrub)!important;color:var(--scrub)!important;background:#fff!important}
+.badge{background:#fff!important;backdrop-filter:none!important}
+.badge[aria-pressed="true"]{background:#fff!important;color:var(--ink)!important;box-shadow:0 0 0 2px var(--ink) inset!important}
+.badge[aria-pressed="true"] small{color:var(--ink-3)!important}.badge[aria-pressed="true"] .ini{background:var(--g-badge)!important}
+.badge[aria-pressed="true"]::before{display:block!important}
+.fig{background:#fff!important}.fig b{background:none!important;-webkit-text-fill-color:currentColor;color:var(--ink)!important}
+.appr{background:#fff!important}
+.order{background:#fff!important;border-color:var(--rule)!important}
+.empty{background:#f6f8fa!important}
+.meter i{background:var(--scrub)!important}.meter.warm i{background:var(--amber)!important}.meter.hot i{background:var(--red)!important}
+.bed.occupied{background:var(--scrub)!important;border-color:var(--scrub)!important;box-shadow:none!important}
+.warn{background:var(--amber-soft)!important;color:#6b4305!important}
+.hello h2{background:none!important;color:var(--ink)!important;-webkit-text-fill-color:currentColor}
+.hero{animation:none!important;background-size:100% 100%!important}
+.panel h3 .ico{background:#e8f1ef!important;box-shadow:none!important}.panel h3 .ico svg{stroke:#1f6f5f!important}
+.panel:has(#crit) h3 .ico,.panel:has(#alerts) h3 .ico{background:var(--red-soft)!important}.panel:has(#crit) h3 .ico svg,.panel:has(#alerts) h3 .ico svg{stroke:var(--red)!important}
+.panel:has(#triage) h3 .ico{background:var(--amber-soft)!important}.panel:has(#triage) h3 .ico svg{stroke:var(--amber)!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="cross" aria-hidden="true"></div>
+  <h1>CityCare <span>Smart Hospital</span></h1>
+  <div class="pulse" aria-live="polite"><svg class="ecg" viewBox="0 0 120 26" aria-hidden="true"><path d="M0 14h30l6-10 6 20 6-14 4 4h68"/></svg><span id="status">Checking the platform…</span></div>
+</header>
+<div class="notice">Training system with synthetic patients. The assistant suggests and drafts; doctors, nurses, pharmacists and billing officers decide.</div>
+
+<div class="wrap">
+  <aside class="rail" aria-label="Choose who you are">
+    <h2>Who's on shift?</h2>
+    <p>Tap a badge to work as that person.</p>
+    <div class="badges" id="badges"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const PEOPLE = [
+  {u:"patient1", name:"Anita Verma", role:"Patient", g:"patient", ini:"AV"},
+  {u:"patient2", name:"Rahul Nair", role:"Patient", g:"patient", ini:"RN"},
+  {u:"drrao", name:"Dr Asha Rao", role:"Doctor · General Medicine", g:"clinical", ini:"AR"},
+  {u:"nurse", name:"Nurse Priya", role:"Nurse · Ward & triage", g:"clinical", ini:"NP"},
+  {u:"labtech", name:"Lab technician", role:"Laboratory", g:"clinical", ini:"LT"},
+  {u:"pharmacist", name:"Pharmacist", role:"Pharmacy", g:"clinical", ini:"PH"},
+  {u:"reception", name:"Front desk", role:"Receptionist", g:"desk", ini:"FD"},
+  {u:"billing", name:"Billing officer", role:"Billing & insurance", g:"desk", ini:"BO"},
+  {u:"admin", name:"Administrator", role:"Operations", g:"ops", ini:"AD"},
+  {u:"sre", name:"On-call engineer", role:"Site reliability", g:"ops", ini:"SR"},
+];
+let T = "", ME = null, ROLE = "", SESSION = null, timer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hour = new Date().getHours(), greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+function toast(m, bad){ const t=$("toast"); t.textContent=m; t.className="toast show"+(bad?" bad":""); clearTimeout(toast.t); toast.t=setTimeout(()=>t.className="toast",3500); }
+async function api(method, path, body){
+  const r = await fetch("/api"+path, {method, headers:{"content-type":"application/json", ...(T?{authorization:"Bearer "+T}:{})}, body: body?JSON.stringify(body):undefined});
+  let d = {}; try { d = await r.json(); } catch(e) {}
+  if (!r.ok) { const msg = d.error ? d.error.message : "Request failed"; throw Object.assign(new Error(msg), {status:r.status}); }
+  return d;
+}
+
+/* ---------- badges ---------- */
+$("badges").innerHTML = PEOPLE.map(p => `<button class="badge g-${p.g}" aria-pressed="false" data-u="${p.u}" onclick="signIn('${p.u}')">
+  <span class="ini">${p.ini}</span><span><b>${esc(p.name)}</b><small>${esc(p.role)}</small></span></button>`).join("");
+
+async function signIn(u){
+  try {
+    const d = await api("POST", "/identity/v1/auth/login", {username:u, password:"Passw0rd!"});
+    T = d.access_token; ROLE = d.role; ME = PEOPLE.find(p => p.u === u); SESSION = null;
+    document.querySelectorAll(".badge").forEach(b => b.setAttribute("aria-pressed", b.dataset.u === u));
+    render();
+  } catch(e) { toast(e.message, true); }
+}
+
+/* ---------- workspaces ---------- */
+const HERO = {patient:"r-patient", doctor:"r-doctor", nurse:"r-nurse", lab_technician:"r-lab", pharmacist:"r-pharmacist", billing_officer:"r-billing",
+  administrator:"r-admin", receptionist:"r-desk", sre:"r-sre"};
+function shell(title, sub, panels, stats=[]){
+  $("main").innerHTML = `<section class="hero ${HERO[ROLE]||"r-admin"}"><span class="who">${esc(ME.name)}${ME.name.toLowerCase()===ROLE.replace("_"," ")?"":" · "+esc(ROLE.replace("_"," "))}</span>
+    <h2>${esc(title)}</h2><p>${esc(sub)}</p>
+    ${stats.length?`<div class="stats">${stats.map(([id,l])=>`<div class="stat"><b id="s-${id}">–</b><span>${esc(l)}</span></div>`).join("")}</div>`:""}</section>
+  <div class="grid">${panels}</div>`;
+}
+function stat(id, v){ const e=$("s-"+id); if(e) e.textContent = v; }
+const ICONS = {assist:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', appts:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  notes:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>', crit:'<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>',
+  appr:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', board:'<path d="M3 18V8M3 14h18v4M21 18v-6a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
+  triage:'<path d="M3 12h4l2-6 4 12 2-6h6"/>', stock:'<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="m9 9 6 6"/>',
+  brief:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', alerts:'<path d="M12 2v3M5 5l2 2M19 5l-2 2"/><path d="M6 20v-6a6 6 0 0 1 12 0v6"/><path d="M4 20h16"/>',
+  lab:'<path d="M9 3h6M10 3v6L4 20h16L14 9V3"/><path d="M7 15h10"/>'};
+const P = (id, cls, title, inner, action="") => `<section class="panel ${cls}" aria-labelledby="h-${id}"><h3 id="h-${id}"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS[id]||""}</svg></span>${title}<span class="count" id="c-${id}" hidden></span>${action?`<span class="act">${action}</span>`:""}</h3><div id="${id}">${inner}</div></section>`;
+const chatPanel = (chips) => P("assist","tall","Assistant",`<div class="chat" id="chat" aria-live="polite"></div>
+  <form class="ask" onsubmit="send(event)"><input id="msg" autocomplete="off" placeholder="Type a message…" aria-label="Message"><button class="btn">Send</button></form>
+  <div class="chips">${chips.map(c=>`<button class="chip" type="button" onclick="say('${esc(c)}')">${esc(c)}</button>`).join("")}</div>`);
+
+function render(){
+  clearInterval(timer);
+  const first = ME.name.split(" ")[/^(Dr|Nurse)\b/.test(ME.name)?1:0];
+  if (ROLE === "patient") {
+    shell(`${greet}, ${first}`, "Book, move or cancel a visit by chatting. Your reminders and released reports show up here.",
+      chatPanel(["I need a skin doctor tomorrow morning","What are ICU visiting hours?","Cancel my appointment","Do I need my insurance card?"]) +
+      P("appts","side","My appointments",`<div class="empty">Loading…</div>`) + P("notes","side","Messages from the hospital",`<div class="empty">Loading…</div>`),
+      [["appts","upcoming visits"],["notes","messages"]]);
+    hi(); loadAppts(); loadNotes(); timer = setInterval(()=>{loadAppts();loadNotes();}, 6000);
+  } else if (ROLE === "doctor") {
+    shell(`${greet}, ${first}`, "Critical results come first. Drafts written by the assistant wait here for your approval.",
+      P("crit","side","Critical lab alerts",`<div class="empty">Loading…</div>`) + P("appr","tall","Waiting for your approval",`<div class="empty">Loading…</div>`) +
+      P("board","wide","Ward board",`<div class="empty">Loading…</div>`), [["crit","critical results"],["appr","drafts to approve"],["beds","beds in use"]]);
+    loadCrit(); loadApprovals(); loadBoard(); timer = setInterval(()=>{loadCrit();loadApprovals();loadBoard();}, 5000);
+  } else if (ROLE === "nurse") {
+    shell(`${greet}, ${first}`, "Describe what the patient tells you. Emergency signs are caught by rules before any AI runs.",
+      P("triage","tall","Triage desk", triageForm()) + P("board","side","Ward board",`<div class="empty">Loading…</div>`), [["beds","beds in use"],["free","beds free"]]);
+    loadBoard(); timer = setInterval(loadBoard, 6000);
+  } else if (ROLE === "pharmacist") {
+    shell(`${greet}`, "The Pharmacy Safety assistant checks every prescription. You approve, override with a reason, or reject.",
+      P("appr","tall","Prescriptions to review",`<div class="empty">Loading…</div>`) + P("stock","side","Stock watch",`<div class="empty">Loading…</div>`), [["appr","to review"],["stock","low on stock"]]);
+    loadApprovals(); loadStock(); timer = setInterval(()=>{loadApprovals();loadStock();}, 5000);
+  } else if (ROLE === "billing_officer") {
+    shell(`${greet}`, "Claims that passed the pre-check wait for your approval before they go to the insurer.",
+      P("appr","wide","Claims to approve",`<div class="empty">Loading…</div>`), [["appr","claims waiting"]]);
+    loadApprovals(); timer = setInterval(loadApprovals, 5000);
+  } else if (ROLE === "administrator") {
+    shell(`${greet}`, "Today's operations at a glance. Every figure links back to where it came from.",
+      P("brief","wide","Operations brief",`<div class="empty">Ask the Operations assistant for today's brief.</div>`, `<button class="btn sm" onclick="brief(this)">Get today's brief</button>`) +
+      P("board","wide","Ward board",`<div class="empty">Loading…</div>`), [["beds","beds in use"],["free","beds free"],["full","wards full"]]);
+    loadBoard(); timer = setInterval(loadBoard, 6000);
+  } else if (ROLE === "receptionist") {
+    shell(`${greet}`, "Help callers book, and keep an eye on the beds.",
+      chatPanel(["I need a heart specialist tomorrow","What are visiting hours?"]) + P("board","side","Ward board",`<div class="empty">Loading…</div>`));
+    hi(); loadBoard(); timer = setInterval(loadBoard, 6000);
+  } else if (ROLE === "sre") {
+    shell(`${greet}`, "Alerts from monitoring arrive here (the action group). You see platform health, never patient content.",
+      P("alerts","wide","Alerts received",`<div class="empty">Loading…</div>`), [["alerts","alerts firing"]]);
+    loadAlerts(); timer = setInterval(loadAlerts, 5000);
+  } else if (ROLE === "lab_technician") {
+    shell(`${greet}`, "Enter results as they come off the analyser. Out-of-range values are flagged; critical values alert the doctor within seconds.",
+      P("lab","wide","Samples waiting for results",`<div class="empty">Loading…</div>`), [["lab","samples waiting"]]);
+    loadLab(); timer = setInterval(loadLab, 5000);
+  }
+}
+
+function landing(){
+  $("main").innerHTML = `<section class="land"><div><h2>One hospital, every desk connected.</h2>
+  <p>Booking, records, lab, pharmacy, beds and billing talk to each other, and seven AI assistants help the people who do the work.</p></div>
+  <ol class="tour"><li><b>1</b><span>Tap <strong>Anita Verma</strong> and ask for a skin doctor tomorrow morning, then say yes.</span></li>
+  <li><b>2</b><span>Tap <strong>Nurse Priya</strong> and type a symptom. Try "severe chest pain".</span></li>
+  <li><b>3</b><span>Tap <strong>Dr Asha Rao</strong> to approve drafts and acknowledge critical results.</span></li>
+  <li><b>4</b><span>Tap <strong>Lab technician</strong> and enter a potassium of 7.2 to see a critical alert.</span></li>
+  <li><b>5</b><span>Tap <strong>Administrator</strong> for the ward board and today's brief.</span></li></ol></section>`;
+}
+
+/* ---------- assistant ---------- */
+function bubble(html, cls){ const c=$("chat"); const el=document.createElement("div"); el.className="bubble "+cls; el.innerHTML=html; c.appendChild(el); c.scrollTop=1e9; return el; }
+function hi(){ bubble(`Hello${ROLE==="patient"?" "+esc(ME.name.split(" ")[0]):""}. I can book, move or cancel appointments and answer questions about the hospital. I can't give medical advice.<span class="meta">AI assistant</span>`, "ai"); }
+function say(t){ $("msg").value = t; send(); }
+async function send(e){
+  if (e) e.preventDefault();
+  const m = $("msg").value.trim(); if (!m) return; $("msg").value = "";
+  bubble(esc(m), "me"); const w = bubble("Assistant is thinking…", "typing");
+  try {
+    const d = await api("POST", "/orchestrator/v1/chat", {message:m, session_id:SESSION}); SESSION = d.session_id; w.remove();
+    const meta = `<span class="meta">${esc(d.label||"AI-generated")}${d.citations&&d.citations.length?" · source: "+esc(d.citations.join(", ")):""}</span>`;
+    if (d.escalated) bubble(`<strong>This may be an emergency</strong>${esc(d.reply)}${meta}`, "ai emergency");
+    else {
+      const booked = d.action && d.action.type === "appointment_booked";
+      const opts = d.proposal ? `<div class="opts">${d.proposal.map((p,i)=>`<button class="chip" type="button" onclick="say('${i? "Yes, the second one":"Yes, the first one"}')">${esc(p.start.slice(11,16))} · ${esc(p.doctor)}</button>`).join("")}<button class="chip" type="button" onclick="say('No')">Neither</button></div>` : "";
+      bubble(esc(d.reply)+opts+meta, "ai"+(booked?" booked":""));
+      if (booked && ROLE==="patient") { loadAppts(); setTimeout(loadNotes, 1500); }
+    }
+  } catch(err) { w.remove(); bubble(esc(err.message), "ai"); }
+}
+
+/* ---------- patient panels ---------- */
+async function loadAppts(){
+  try { const d = await api("GET","/appointment/v1/appointments?status=booked"); const items = d.items;
+    count("appts", items.length);
+    $("appts").innerHTML = items.length ? items.map(a=>`<div class="item"><b>${esc(a.department.replace("_"," "))}</b><span class="tag t-green">booked</span>
+      <small>${esc(new Date(a.slot_start).toLocaleString([], {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}))} · ${esc(a.appointment_id)}</small></div>`).join("")
+      : `<div class="empty">No upcoming visits. Ask the assistant to book one.</div>`;
+  } catch(e) {}
+}
+const TPL = {appointment_confirmed:"Appointment confirmed", reminder_24h:"Reminder, 24 hours before", reminder_2h:"Reminder, 2 hours before", appointment_cancelled:"Appointment cancelled",
+  appointment_rescheduled:"Appointment moved", lab_explanation:"Your lab result explained", invoice_ready:"Your bill is ready", payment_received:"Payment received",
+  discharge:"Discharge", welcome:"Welcome to CityCare", bill_explanation:"Your bill explained"};
+async function loadNotes(){
+  try { const n = await api("GET","/notification/v1/notifications"); count("notes", n.length);
+    $("notes").innerHTML = n.length ? n.slice(0,8).map(x=>`<div class="item"><b>${esc(TPL[x.template]||x.template)}</b>
+      <span class="tag ${x.status==="delivered"?"t-green":x.status==="scheduled"?"t-blue":x.status==="failed"?"t-red":"t-grey"}">${esc(x.status)}</span>
+      <small>${x.channel.toUpperCase()} · ${esc(new Date((x.sent_at||x.send_at)*1000).toLocaleString([], {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}))}</small></div>`).join("")
+      : `<div class="empty">Nothing yet.</div>`;
+  } catch(e) {}
+}
+
+/* ---------- doctor / pharmacist / billing ---------- */
+async function loadCrit(){
+  try { const list = (await api("GET","/lab/v1/lab/critical")).filter(a=>!a.acknowledged_at); count("crit", list.length);
+    $("crit").innerHTML = list.length ? list.map(a=>`<div class="item"><b>${esc(a.test)} critical</b><button class="btn sm red" onclick="ack('${a.alert_id}',this)">Acknowledge</button>
+      <small>Order ${esc(a.order_id)} · alert sent ${a.sent_at?Math.round(a.sent_at-a.detected_at*1)+" s after the result":"…"} · ${Math.round((Date.now()/1000-a.detected_at)/60)} min ago</small></div>`).join("")
+      : `<div class="empty">No critical results waiting. All clear.</div>`;
+  } catch(e) {}
+}
+async function ack(id, b){ b.disabled=true; try { const d = await api("POST",`/lab/v1/lab/critical/${id}/ack`); toast(d.within_target?"Acknowledged within the target time.":"Acknowledged (late)."); loadCrit(); } catch(e){ toast(e.message,true); b.disabled=false; } }
+
+const AGENT_NAME = {clinical_docs:"Clinical Documentation assistant", lab_results:"Lab Results assistant", pharmacy_safety:"Pharmacy Safety assistant", billing_insurance:"Billing & Insurance assistant"};
+let apprOpen = new Set();
+async function loadApprovals(){
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#appr")) return; // don't wipe what you are typing
+  try { const list = await api("GET","/orchestrator/v1/approvals"); count("appr", list.length);
+    if (!list.length) { $("appr").innerHTML = `<div class="empty">Nothing waiting for you.</div>`; return; }
+    $("appr").innerHTML = list.map(a=>{ const d=a.details||{}; const what = d.type==="pharmacy_verify" ? (d.has_warnings?"Safety warnings to review":"No warnings found")
+      : d.type==="submit_claim" ? "Claim ready to submit" : d.type==="release_lab_explanation" ? "Patient explanation of a lab result" : "Summary draft";
+      return `<div class="appr agent-${esc(a.agent)}"><span class="ai-label">AI-generated · ${esc(AGENT_NAME[a.agent]||a.agent)}</span>
+      <h4>${esc(what)}</h4><p>${esc(a.title)}${a.title.length>=118?"…":""}</p><div id="draft-${a.approval_id}"></div>
+      <input id="r-${a.approval_id}" class="reason" placeholder="Reason (needed to override or reject)" aria-label="Reason">
+      <div class="row">${(d.summary_id||d.prescription_id)?`<button class="btn sm quiet" onclick="showDraft('${a.approval_id}','${esc(d.patient_id||"")}','${esc(d.summary_id||"")}','${esc(d.prescription_id||"")}')">Read the full text</button>`:""}
+      <span style="flex:1"></span><button class="btn sm" onclick="decide('${a.approval_id}','approve',this)">Approve</button>
+      ${a.agent==="pharmacy_safety"?`<button class="btn sm quiet" onclick="decide('${a.approval_id}','override',this)">Override</button>`:""}
+      <button class="btn sm quiet" onclick="decide('${a.approval_id}','reject',this)">Reject</button></div></div>`; }).join("");
+    apprOpen.forEach(id=>{ const el=$("draft-"+id); if(el&&el.dataset.html) el.innerHTML=el.dataset.html; });
+  } catch(e) {}
+}
+async function showDraft(aid, pid, sid, rx){
+  const box = $("draft-"+aid);
+  try {
+    if (rx) { const q = await api("GET",`/pharmacy/v1/pharmacy/${rx}`);
+      box.innerHTML = (q.warnings||[]).map(w=>`<div class="item"><b>${esc(w.detail)}</b><span class="tag ${w.severity==="major"?"t-red":"t-amber"}">${esc(w.type)} · ${esc(w.severity)}</span><small>Source: ${esc(w.source)}</small></div>`).join("") || `<div class="empty">No warnings.</div>`;
+    } else { const s = (await api("GET",`/emr/v1/patients/${pid}/summary`)).find(x=>x.summary_id===sid);
+      box.innerHTML = `<pre>${esc(s ? (s.draft||s.final) : "Draft not found")}</pre>`; }
+  } catch(e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+async function decide(id, decision, b){
+  const reason = $("r-"+id).value.trim();
+  if (decision!=="approve" && reason.length<5) { toast("Please give a reason (at least 5 characters).", true); $("r-"+id).focus(); return; }
+  b.disabled = true;
+  try { await api("POST",`/orchestrator/v1/approvals/${id}`, {decision, reason});
+    toast(decision==="approve"?"Approved. The action has been carried out and recorded.":decision==="override"?"Overridden with your reason. Recorded.":"Rejected. Recorded.");
+    document.activeElement && document.activeElement.blur(); loadApprovals();
+  } catch(e) { toast(e.message, true); b.disabled=false; }
+}
+async function loadStock(){
+  try { const s = await api("GET","/pharmacy/v1/stock"); const low = s.filter(x=>x.below_reorder);
+    $("stock").innerHTML = s.map(x=>`<div class="item"><b>${esc(x.name)}</b><span class="tag ${x.below_reorder?"t-red":"t-green"}">${x.stock} left</span>
+      <small>Reorder at ${x.reorder_level}</small></div>`).join(""); count("stock", low.length || null);
+  } catch(e) {}
+}
+
+/* ---------- nurse triage ---------- */
+function triageForm(){
+  return `<form class="triage" onsubmit="triage(event)"><label for="sym" class="empty" style="display:block;padding:0 0 6px">What does the patient say?</label>
+  <textarea id="sym" placeholder="e.g. fever and cough for three days, mild body pain"></textarea>
+  <div class="chips"><button class="chip" type="button" onclick="$('sym').value='itchy rash on both hands for a week'">Itchy rash</button>
+  <button class="chip" type="button" onclick="$('sym').value='knee swelling after a fall, painful to walk'">Knee injury</button>
+  <button class="chip" type="button" onclick="$('sym').value='severe chest pain spreading to the left arm and sweating'">Chest pain</button></div>
+  <div style="margin-top:12px"><button class="btn" id="tbtn">Suggest urgency</button></div></form>
+  <div class="scale" aria-hidden="true"><div class="s-emergency" id="u-emergency">Emergency</div><div class="s-urgent" id="u-urgent">Urgent</div><div class="s-soon" id="u-soon">Soon</div><div class="s-routine" id="u-routine">Routine</div></div>
+  <div id="tout"></div>`;
+}
+async function triage(e){
+  e.preventDefault(); const s = $("sym").value.trim(); if (!s) { toast("Describe the symptoms first.", true); return; }
+  const b = $("tbtn"); b.disabled = true;
+  try { const d = await api("POST","/orchestrator/v1/agents/triage/run", {task:{symptoms:s}});
+    ["emergency","urgent","soon","routine"].forEach(u=>$("u-"+u).classList.toggle("on", d.urgency===u));
+    $("tout").innerHTML = d.escalated
+      ? `<div class="bubble ai emergency" style="max-width:100%"><strong>Escalated to the nurse in charge</strong>${esc(d.reply)}</div>`
+      : `<p style="margin:8px 0 0"><strong>${esc(d.urgency)}</strong>, suggested department <strong>${esc((d.department||"").replace("_"," "))}</strong></p>
+         <ul class="reasons">${(d.reasons||[]).map(r=>`<li>${esc(r)}</li>`).join("")}</ul>`;
+    $("tout").innerHTML += `<div class="disclaimer">${esc(d.disclaimer||"AI-generated suggestion. A clinician makes the final decision.")}${d.citations?" · Source: "+esc(d.citations[0]):""}</div>`;
+  } catch(err) { toast(err.message, true); } finally { b.disabled = false; }
+}
+
+/* ---------- ward board ---------- */
+const WARD = {"W-GEN":"General ward","W-ICU":"Intensive care","W-PAED":"Children's ward"};
+async function loadBoard(){
+  try { const beds = await api("GET","/bed_ward/v1/beds"); const by = {};
+    beds.forEach(b=>(by[b.ward_id] = by[b.ward_id] || []).push(b));
+    $("board").innerHTML = Object.entries(by).map(([w,list])=>{ const occ=list.filter(b=>b.status==="occupied").length, r=occ/list.length;
+      return `<div class="ward"><div class="ward-head"><b>${esc(WARD[w]||w)}</b><span>${occ} of ${list.length} beds in use</span>
+        <div class="meter ${r>=.85?"hot":r>=.6?"warm":""}"><i style="width:${Math.round(r*100)}%"></i></div></div>
+        <div class="beds">${list.map(b=>`<div class="bed ${esc(b.status)}" title="${esc(b.bed_id)}: ${esc(b.status)}">${esc(b.bed_id.split("-")[1])}</div>`).join("")}</div></div>`; }).join("") +
+      (()=>{ const used=beds.filter(b=>b.status==="occupied").length; stat("beds", `${used}/${beds.length}`); stat("free", beds.length-used);
+         stat("full", Object.values(by).filter(l=>l.every(b=>b.status==="occupied")).length); return ""; })() +
+      `<div class="legend"><span><i style="background:var(--scrub);border-color:var(--scrub)"></i>In use</span><span><i></i>Free</span><span><i style="background:var(--amber-soft);border-color:#ecc98c"></i>Not ready</span></div>`;
+  } catch(e) { $("board").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+/* ---------- admin brief, sre alerts ---------- */
+async function brief(b){
+  b.disabled = true; $("brief").innerHTML = `<div class="empty">The Operations assistant is gathering figures from four services at once…</div>`;
+  try { const d = await api("POST","/orchestrator/v1/agents/operations/run", {task:{}});
+    $("brief").innerHTML = (d.surge_warnings||[]).map(w=>`<div class="warn">${esc(w)}</div>`).join("") +
+      `<div class="figs">${(d.figures||[]).map(f=>`<div class="fig"><b>${esc(f.value)}</b><span>${esc(f.figure.replaceAll("_"," "))}</span><small>${esc(f.source)}</small></div>`).join("")}</div>`;
+  } catch(e) { $("brief").innerHTML = `<div class="empty">${esc(e.message)}</div>`; } finally { b.disabled = false; }
+}
+async function loadAlerts(){
+  try { const a = await api("GET","/notification/v1/alerts"); count("alerts", a.filter(x=>x.status==="firing").length || null);
+    $("alerts").innerHTML = a.length ? a.slice(0,15).map(x=>`<div class="item"><b>${esc(x.alertname)}</b>
+      <span class="tag ${x.status==="firing"?(x.severity==="sev1"?"t-red":"t-amber"):"t-green"}">${esc(x.status)}${x.severity?" · "+esc(x.severity):""}</span>
+      <small>${esc(x.summary||"")} · ${esc(new Date(x.received_at*1000).toLocaleTimeString())}</small></div>`).join("")
+      : `<div class="empty">No alerts received. Start monitoring (docker-compose.monitoring.yml) and run a drill to see one arrive.</div>`;
+  } catch(e) {}
+}
+
+const RANGE = {haemoglobin:"12–16 g/dL", wbc:"4–11 ×10⁹/L", potassium:"3.5–5.1 mmol/L", glucose:"70–140 mg/dL", creatinine:"0.6–1.3 mg/dL"};
+async function loadLab(){
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#lab")) return;
+  try { const orders = await api("GET","/lab/v1/lab/orders"); count("lab", orders.length);
+    $("lab").innerHTML = orders.length ? orders.map(o=>`<form class="order" id="o-${o.order_id}" onsubmit="saveResults(event,'${o.order_id}')">
+      <h4>Order ${esc(o.order_id)} <span class="tag t-blue">${o.tests.length} test${o.tests.length>1?"s":""}</span></h4>
+      <div class="tests">${o.tests.map(t=>`<label>${esc(t)} <small>(normal ${esc(RANGE[t]||"")})</small><input name="${esc(t)}" type="number" step="0.1" required></label>`).join("")}</div>
+      <div style="margin-top:10px"><button class="btn sm">Save results</button></div><div class="result"></div></form>`).join("")
+      : `<div class="empty">No samples waiting. Ask Dr Asha Rao to order a test, or run the scenarios script.</div>`;
+  } catch(e) {}
+}
+async function saveResults(e, oid){
+  e.preventDefault(); const f = e.target, results = {};
+  new FormData(f).forEach((v,k)=>results[k]=parseFloat(v));
+  try { const d = await api("POST",`/lab/v1/lab/orders/${oid}/results`, {results});
+    const crit = d.critical_alerts.length;
+    f.querySelector(".result").innerHTML = Object.entries(d.flags).map(([t,fl])=>`<span class="tag ${fl==="critical"?"t-red":fl==="abnormal"?"t-amber":"t-green"}">${esc(t)}: ${esc(fl)}</span>`).join("");
+    if (crit) { f.classList.add("flash"); toast("Critical value! The Lab Results assistant is alerting the doctor now.", true); }
+    else toast("Results saved and sent to the doctor.");
+    document.activeElement && document.activeElement.blur(); setTimeout(loadLab, 2500);
+  } catch(err) { toast(err.message, true); }
+}
+function count(id, n){ stat(id, n || 0); const c=$("c-"+id); if(!c) return; c.hidden = !n; c.textContent = n; }
+
+/* ---------- platform pulse ---------- */
+(async function pulse(){
+  try { await fetch("/health"); $("status").textContent = "Platform online"; } catch(e) { $("status").textContent = "Platform offline"; }
+  setTimeout(pulse, 15000);
+})();
+landing();
+</script>
+</body>
+</html>

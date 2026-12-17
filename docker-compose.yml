@@ -1,0 +1,95 @@
+# Full platform in Docker: docker compose up --build   (gateway http://localhost:8080)
+# Each service is its own container with its own volume (database per service). The local broker volume stands in for Service Bus.
+x-common: &common
+  build: .
+  env_file: [.env]
+  environment: &env
+    DATA_DIR: /data
+    BROKER_DIR: /broker
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    IDENTITY_URL: http://identity:8000
+    PATIENT_URL: http://patient:8000
+    DOCTOR_STAFF_URL: http://doctor-staff:8000
+    APPOINTMENT_URL: http://appointment:8000
+    EMR_URL: http://emr:8000
+    LAB_URL: http://lab:8000
+    PHARMACY_URL: http://pharmacy:8000
+    BILLING_URL: http://billing:8000
+    BED_WARD_URL: http://bed-ward:8000
+    NOTIFICATION_URL: http://notification:8000
+    ORCHESTRATOR_URL: http://orchestrator:8000
+    AGENTS_URL: http://agents:8000
+    GATEWAY_URL: http://gateway:8000
+  restart: unless-stopped
+services:
+  identity:
+    <<: *common
+    environment: {<<: *env, APP: "services.identity.app:app", SERVICE_NAME: identity}
+    volumes: [identity-data:/data, broker:/broker]
+  patient:
+    <<: *common
+    environment: {<<: *env, APP: "services.patient.app:app", SERVICE_NAME: patient}
+    volumes: [patient-data:/data, broker:/broker]
+  doctor-staff:
+    <<: *common
+    environment: {<<: *env, APP: "services.doctor_staff.app:app", SERVICE_NAME: doctor_staff}
+    volumes: [doctor_staff-data:/data, broker:/broker]
+  appointment:
+    <<: *common
+    environment: {<<: *env, APP: "services.appointment.app:app", SERVICE_NAME: appointment}
+    volumes: [appointment-data:/data, broker:/broker]
+  emr:
+    <<: *common
+    environment: {<<: *env, APP: "services.emr.app:app", SERVICE_NAME: emr}
+    volumes: [emr-data:/data, broker:/broker]
+  lab:
+    <<: *common
+    environment: {<<: *env, APP: "services.lab.app:app", SERVICE_NAME: lab}
+    volumes: [lab-data:/data, broker:/broker]
+  pharmacy:
+    <<: *common
+    environment: {<<: *env, APP: "services.pharmacy.app:app", SERVICE_NAME: pharmacy}
+    volumes: [pharmacy-data:/data, broker:/broker]
+  billing:
+    <<: *common
+    environment: {<<: *env, APP: "services.billing.app:app", SERVICE_NAME: billing}
+    volumes: [billing-data:/data, broker:/broker]
+  bed-ward:
+    <<: *common
+    environment: {<<: *env, APP: "services.bed_ward.app:app", SERVICE_NAME: bed_ward}
+    volumes: [bed_ward-data:/data, broker:/broker]
+  notification:
+    <<: *common
+    environment: {<<: *env, APP: "services.notification.app:app", SERVICE_NAME: notification}
+    volumes: [notification-data:/data, broker:/broker]
+  orchestrator:
+    <<: *common
+    environment: {<<: *env, APP: "agents.orchestrator:app", SERVICE_NAME: orchestrator}
+    volumes: [orchestrator-data:/data, broker:/broker]
+  agents:
+    <<: *common
+    environment: {<<: *env, APP: "agents.host:app", SERVICE_NAME: agents, AGENTS: "concierge,triage,clinical_docs,lab_results,pharmacy_safety,billing_insurance,operations"}
+    volumes: [agents-data:/data, broker:/broker]
+  gateway:
+    <<: *common
+    environment: {<<: *env, APP: "services.gateway.app:app", SERVICE_NAME: gateway}
+    ports: ["8080:8000"]
+    depends_on: [identity, patient, doctor-staff, appointment, emr, lab, pharmacy, billing, bed-ward, notification, orchestrator, agents]
+  jaeger:
+    image: jaegertracing/all-in-one:1.71.0
+    environment: {COLLECTOR_OTLP_ENABLED: "true"}
+    ports: ["16686:16686"]
+volumes:
+  broker:
+  identity-data:
+  patient-data:
+  doctor_staff-data:
+  appointment-data:
+  emr-data:
+  lab-data:
+  pharmacy-data:
+  billing-data:
+  bed_ward-data:
+  notification-data:
+  orchestrator-data:
+  agents-data:

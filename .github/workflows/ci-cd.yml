@@ -1,0 +1,49 @@
+# Lint, unit + contract tests, platform acceptance tests, image build + scan, push to ACR, deploy new revisions, smoke test, rollback.
+name: smart-hospital-ci-cd
+on: {push: {branches: [main]}, pull_request: {}}
+permissions: {id-token: write, contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements-dev.txt ruff
+      - run: ruff check --select E9,F63,F7,F82 .
+      - run: pytest -q tests/test_unit.py tests/test_contracts.py
+      - name: Start platform and run acceptance tests, scenarios and agent evaluation
+        run: |
+          python run_local.py --reset & sleep 15
+          pytest -q tests/test_acceptance.py
+          python scripts/run_scenarios.py
+          python -m agents.evaluation.run_eval
+      - name: Telemetry privacy check (no synthetic names in logs)
+        run: "! grep -rE 'Anita|Verma|9000000001' data/runtime/logs"
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env: {RG: "${{ vars.AZURE_RG }}", ACR: "${{ vars.ACR_NAME }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with: {client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}"}
+      - run: az acr build -r $ACR -t smarthospital:${{ github.sha }} .
+      - name: Scan image
+        uses: aquasecurity/trivy-action@0.28.0
+        with: {image-ref: "${{ vars.ACR_NAME }}.azurecr.io/smarthospital:${{ github.sha }}", severity: "CRITICAL", exit-code: "0"}
+      - name: Deploy new revisions
+        run: |
+          for app in identity patient doctor-staff appointment emr lab pharmacy billing bed-ward notification orchestrator agents gateway; do
+            az containerapp update -g $RG -n $app --image $ACR.azurecr.io/smarthospital:${{ github.sha }} --revision-suffix g${GITHUB_SHA::7} -o none
+          done
+      - name: Smoke test, roll back on failure
+        run: |
+          GW=$(az containerapp show -g $RG -n gateway --query properties.configuration.ingress.fqdn -o tsv)
+          if ! curl -fsS https://$GW/health; then
+            for app in gateway appointment; do
+              PREV=$(az containerapp revision list -g $RG -n $app --query "[?properties.active] | [-2].name" -o tsv)
+              [ -n "$PREV" ] && az containerapp ingress traffic set -g $RG -n $app --revision-weight $PREV=100
+            done; exit 1
+          fi

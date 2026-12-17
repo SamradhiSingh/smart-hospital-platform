@@ -1,0 +1,16 @@
+# SLIs of section 7.8 as recording rules (shown as SLO tiles on dashboards 1 and 4).
+groups:
+- name: slo
+  rules:
+  - record: sli:gateway_availability:ratio_30d
+    expr: avg_over_time(up{service="gateway"}[30d])
+  - record: sli:booking_fast:ratio_30d
+    expr: sum(increase(sh_http_duration_ms_bucket{service="appointment",route="/v1/appointments",method="POST",le="800.0"}[30d])) / clamp_min(sum(increase(sh_http_duration_ms_count{service="appointment",route="/v1/appointments",method="POST"}[30d])), 1)
+  - record: sli:booking_success:ratio_30d
+    expr: 1 - (sum(increase(sh_http_requests_total{service="appointment",route="/v1/appointments",method="POST",status=~"5.."}[30d])) or vector(0)) / clamp_min(sum(increase(sh_http_requests_total{service="appointment",route="/v1/appointments",method="POST"}[30d])), 1)
+  - record: sli:events_not_deadlettered:ratio_7d
+    expr: 1 - (sum(increase(sh_events_dead_lettered_total[7d])) or vector(0)) / clamp_min(sum(increase(sh_events_published_total[7d])), 1)
+  - record: sli:agent_success:ratio_7d
+    expr: 1 - (sum(increase(sh_agent_runs_total{status="failed"}[7d])) or vector(0)) / clamp_min(sum(increase(sh_agent_runs_total[7d])), 1)
+  - record: sli:critical_alert_delivered:ratio_7d
+    expr: sum(increase(sh_lab_critical_alerts_total{status="sent"}[7d])) / clamp_min(sum(increase(sh_lab_critical_alerts_total{status="sent"}[7d])) + (sum(increase(sh_lab_critical_alerts_total{status="late"}[7d])) or vector(0)), 1)

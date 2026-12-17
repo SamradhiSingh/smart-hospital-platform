@@ -1,0 +1,21 @@
+<!-- Azure API Management inbound policy for every Smart Hospital API: JWT validation, rate limit, size limit, correlation id -->
+<policies>
+  <inbound>
+    <base />
+    <set-header name="x-correlation-id" exists-action="skip"><value>@(context.RequestId.ToString())</value></set-header>
+    <rate-limit-by-key calls="600" renewal-period="60" counter-key="@(context.Request.IpAddress)" />
+    <validate-content unspecified-content-type-action="prevent" max-size="1048576" size-exceeded-action="prevent" />
+    <choose>
+      <when condition="@(!context.Request.Url.Path.EndsWith("/auth/login"))">
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" require-scheme="Bearer">
+          <issuer-signing-keys><key>{{jwt-secret-base64}}</key></issuer-signing-keys>
+          <audiences><audience>smart-hospital</audience></audiences>
+          <issuers><issuer>smart-hospital-identity</issuer></issuers>
+        </validate-jwt>
+      </when>
+    </choose>
+  </inbound>
+  <backend><base /></backend>
+  <outbound><base /><set-header name="x-correlation-id" exists-action="skip"><value>@(context.RequestId.ToString())</value></set-header></outbound>
+  <on-error><base /></on-error>
+</policies>

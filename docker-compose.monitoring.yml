@@ -1,0 +1,25 @@
+# Monitoring for the platform running on your laptop (python run_local.py):
+#   docker compose -f docker-compose.monitoring.yml up -d
+# Grafana http://localhost:3002 (admin/admin) | Prometheus http://localhost:9091 | Jaeger traces http://localhost:16686 | Alertmanager http://localhost:9094
+# Set OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 in .env so traces reach Jaeger.
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["9091:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./monitoring/prometheus:/etc/prometheus:ro"]
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    ports: ["9094:9093"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+  jaeger:
+    image: jaegertracing/all-in-one:1.71.0
+    environment: {COLLECTOR_OTLP_ENABLED: "true"}
+    ports: ["16686:16686", "4318:4318"]
+  grafana:
+    image: grafana/grafana:12.1.1
+    ports: ["3002:3000"]
+    environment: {GF_SECURITY_ADMIN_PASSWORD: admin, GF_USERS_ALLOW_SIGN_UP: "false"}
+    volumes: ["./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro", "./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro"]
+    depends_on: [prometheus, jaeger]

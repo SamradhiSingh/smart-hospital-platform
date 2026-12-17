@@ -1,0 +1,599 @@
+{
+ "PatientRegistered": {
+  "topic": "patient-events",
+  "producer": "patient",
+  "consumers": [
+   "billing",
+   "emr",
+   "notification"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "patient_id"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "PatientRegistered",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "patient-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "patient_id": "..."
+   }
+  }
+ },
+ "AppointmentBooked": {
+  "topic": "appointment-events",
+  "producer": "appointment",
+  "consumers": [
+   "notification",
+   "doctor_staff",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "appointment_id",
+   "patient_id",
+   "doctor_id",
+   "slot"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "AppointmentBooked",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "appointment-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "appointment_id": "...",
+    "patient_id": "...",
+    "doctor_id": "...",
+    "slot": "..."
+   }
+  }
+ },
+ "AppointmentRescheduled": {
+  "topic": "appointment-events",
+  "producer": "appointment",
+  "consumers": [
+   "notification",
+   "doctor_staff",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "appointment_id",
+   "patient_id",
+   "doctor_id",
+   "slot"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "AppointmentRescheduled",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "appointment-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "appointment_id": "...",
+    "patient_id": "...",
+    "doctor_id": "...",
+    "slot": "..."
+   }
+  }
+ },
+ "AppointmentCancelled": {
+  "topic": "appointment-events",
+  "producer": "appointment",
+  "consumers": [
+   "notification",
+   "doctor_staff",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "appointment_id",
+   "patient_id",
+   "doctor_id",
+   "slot"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "AppointmentCancelled",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "appointment-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "appointment_id": "...",
+    "patient_id": "...",
+    "doctor_id": "...",
+    "slot": "..."
+   }
+  }
+ },
+ "PatientCheckedIn": {
+  "topic": "appointment-events",
+  "producer": "appointment",
+  "consumers": [
+   "emr",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "appointment_id",
+   "time"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "PatientCheckedIn",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "appointment-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "appointment_id": "...",
+    "time": "..."
+   }
+  }
+ },
+ "LabOrdered": {
+  "topic": "lab-events",
+  "producer": "emr",
+  "consumers": [
+   "lab"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "order_id",
+   "tests"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "LabOrdered",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "emr-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "order_id": "...",
+    "tests": "..."
+   }
+  }
+ },
+ "LabResultReady": {
+  "topic": "lab-events",
+  "producer": "lab",
+  "consumers": [
+   "emr",
+   "notification",
+   "orchestrator",
+   "billing"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "order_id",
+   "result_ref",
+   "abnormal"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "LabResultReady",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "lab-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "order_id": "...",
+    "result_ref": "...",
+    "abnormal": "..."
+   }
+  }
+ },
+ "CriticalLabValueDetected": {
+  "topic": "lab-events",
+  "producer": "lab",
+  "consumers": [
+   "notification",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "order_id",
+   "test",
+   "value"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "CriticalLabValueDetected",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "lab-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "order_id": "...",
+    "test": "...",
+    "value": "..."
+   }
+  }
+ },
+ "PrescriptionIssued": {
+  "topic": "prescription-events",
+  "producer": "emr",
+  "consumers": [
+   "pharmacy",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "prescription_id",
+   "items"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "PrescriptionIssued",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "emr-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "prescription_id": "...",
+    "items": "..."
+   }
+  }
+ },
+ "MedicationDispensed": {
+  "topic": "prescription-events",
+  "producer": "pharmacy",
+  "consumers": [
+   "billing",
+   "emr"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "prescription_id",
+   "items"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "MedicationDispensed",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "pharmacy-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "prescription_id": "...",
+    "items": "..."
+   }
+  }
+ },
+ "StockBelowReorderLevel": {
+  "topic": "pharmacy-events",
+  "producer": "pharmacy",
+  "consumers": [
+   "notification",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "drug_id",
+   "level"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "StockBelowReorderLevel",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "pharmacy-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "drug_id": "...",
+    "level": "..."
+   }
+  }
+ },
+ "EncounterClosed": {
+  "topic": "emr-events",
+  "producer": "emr",
+  "consumers": [
+   "billing",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "encounter_id",
+   "services"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "EncounterClosed",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "emr-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "encounter_id": "...",
+    "services": "..."
+   }
+  }
+ },
+ "PatientAdmitted": {
+  "topic": "ward-events",
+  "producer": "bed_ward",
+  "consumers": [
+   "billing",
+   "emr",
+   "notification",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "admission_id",
+   "bed_id"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "PatientAdmitted",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "bed_ward-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "admission_id": "...",
+    "bed_id": "..."
+   }
+  }
+ },
+ "PatientDischarged": {
+  "topic": "ward-events",
+  "producer": "bed_ward",
+  "consumers": [
+   "billing",
+   "emr",
+   "notification",
+   "orchestrator"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "admission_id",
+   "bed_id"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "PatientDischarged",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "bed_ward-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "admission_id": "...",
+    "bed_id": "..."
+   }
+  }
+ },
+ "InvoiceGenerated": {
+  "topic": "billing-events",
+  "producer": "billing",
+  "consumers": [
+   "notification"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "invoice_id",
+   "amount"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "InvoiceGenerated",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "billing-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "invoice_id": "...",
+    "amount": "..."
+   }
+  }
+ },
+ "PaymentReceived": {
+  "topic": "billing-events",
+  "producer": "billing",
+  "consumers": [
+   "notification"
+  ],
+  "envelope": [
+   "event_id",
+   "event_type",
+   "event_version",
+   "occurred_at",
+   "producer",
+   "correlation_id",
+   "traceparent",
+   "data"
+  ],
+  "required_data": [
+   "invoice_id",
+   "amount"
+  ],
+  "example": {
+   "event_id": "uuid",
+   "event_type": "PaymentReceived",
+   "event_version": 1,
+   "occurred_at": "2026-12-17T09:14:22Z",
+   "producer": "billing-service",
+   "correlation_id": "c-8841",
+   "traceparent": "00-<trace>-<span>-01",
+   "patient_ref": "p_7f3a91",
+   "data": {
+    "invoice_id": "...",
+    "amount": "..."
+   }
+  }
+ }
+}
