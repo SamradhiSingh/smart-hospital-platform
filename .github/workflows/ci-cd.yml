@@ -21,29 +21,36 @@ jobs:
       - name: Telemetry privacy check (no synthetic names in logs)
         run: "! grep -rE 'Anita|Verma|9000000001' data/runtime/logs"
   deploy:
+    # Runs only when the Azure sign-in variables are set (Settings > Secrets and variables > Actions > Variables):
+    # AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, AZURE_RG, ACR_NAME. Without them the job is skipped
+    # and the deployment is done with infra/deploy_azure.ps1.
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
     runs-on: ubuntu-latest
-    env: {RG: "${{ vars.AZURE_RG }}", ACR: "${{ vars.ACR_NAME }}"}
+    env: {RG: "${{ vars.AZURE_RG }}", ACR: "${{ vars.ACR_NAME }}", APP: smart-hospital}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
       - uses: azure/login@v2
         with: {client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}"}
-      - run: az acr build -r $ACR -t smarthospital:${{ github.sha }} .
-      - name: Scan image
-        uses: aquasecurity/trivy-action@0.28.0
-        with: {image-ref: "${{ vars.ACR_NAME }}.azurecr.io/smarthospital:${{ github.sha }}", severity: "CRITICAL", exit-code: "0"}
-      - name: Deploy new revisions
+      - name: Build image in ACR
+        run: az acr build -r $ACR -t smart-hospital:${{ github.sha }} .
+      - name: Scan image (critical vulnerabilities reported)
+        uses: aquasecurity/trivy-action@master
+        with: {image-ref: "${{ vars.ACR_NAME }}.azurecr.io/smart-hospital:${{ github.sha }}", severity: "CRITICAL", exit-code: "0"}
+      - name: Deploy new revision
         run: |
-          for app in identity patient doctor-staff appointment emr lab pharmacy billing bed-ward notification orchestrator agents gateway; do
-            az containerapp update -g $RG -n $app --image $ACR.azurecr.io/smarthospital:${{ github.sha }} --revision-suffix g${GITHUB_SHA::7} -o none
-          done
-      - name: Smoke test, roll back on failure
+          PREV=$(az containerapp show -g $RG -n $APP --query properties.latestReadyRevisionName -o tsv)
+          echo "PREV=$PREV" >> $GITHUB_ENV
+          az containerapp update -g $RG -n $APP --image $ACR.azurecr.io/smart-hospital:${{ github.sha }} --revision-suffix g${GITHUB_SHA::7} -o none
+      - name: Smoke test (five scenarios against Azure), roll back on failure
         run: |
-          GW=$(az containerapp show -g $RG -n gateway --query properties.configuration.ingress.fqdn -o tsv)
-          if ! curl -fsS https://$GW/health; then
-            for app in gateway appointment; do
-              PREV=$(az containerapp revision list -g $RG -n $app --query "[?properties.active] | [-2].name" -o tsv)
-              [ -n "$PREV" ] && az containerapp ingress traffic set -g $RG -n $app --revision-weight $PREV=100
-            done; exit 1
-          fi
+          pip install -q httpx
+          sleep 60
+          export GATEWAY_URL=https://$(az containerapp show -g $RG -n $APP --query properties.configuration.ingress.fqdn -o tsv)
+          if ! python scripts/run_scenarios.py; then
+            az containerapp revision activate -g $RG -n $APP --revision $PREV -o none
+            az containerapp update -g $RG -n $APP --image $(az containerapp revision show -g $RG -n $APP --revision $PREV --query properties.template.containers[0].image -o tsv) -o none
+            exit 1
+          fi 
